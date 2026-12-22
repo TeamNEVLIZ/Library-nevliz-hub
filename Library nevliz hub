@@ -1771,7 +1771,7 @@ do
 			end
 		end)
 	end
-end
+end	
 	  
 	local MainScroll = InsertTheme(Create("ScrollingFrame", Components, {  
 		Size = UDim2.new(0, redzlib.Save.TabSize, 1, -TopBar.Size.Y.Offset),  
@@ -1920,12 +1920,6 @@ local function SpawnCyberpunkSystem()
 	end  
 end  
   
-  
-	local ParticleConnection = RunService.Heartbeat:Connect(function()  
-		UpdateCyberpunkParticles()  
-		SpawnCyberpunkSystem()  
-	end)  
-  
 	local ControlSize1, ControlSize2 = MakeDrag(Create("ImageButton", MainFrame, {  
 		Size = UDim2.new(0, 35, 0, 35),  
 		Position = MainFrame.Size,  
@@ -1990,7 +1984,50 @@ end
 	SetChildren(ButtonsFolder, {  
 		CloseButton,  
 		MinimizeButton  
-	})  
+	})  	
+	
+	-- Muda o ponto de ancoragem pro centro sem mudar onde o botão aparece
+-- (assim ele cresce pro meio, e não só pra esquerda)
+local function CenterAnchor(Button)
+	local Anchor, Size, Pos = Button.AnchorPoint, Button.Size, Button.Position
+
+	Button.AnchorPoint = Vector2.new(0.5, 0.5)
+	Button.Position = UDim2.new(
+		Pos.X.Scale, Pos.X.Offset - Size.X.Offset * (Anchor.X - 0.5),
+		Pos.Y.Scale, Pos.Y.Offset - Size.Y.Offset * (Anchor.Y - 0.5)
+	)
+end
+
+local function AddIconHover(Button, HoverColor)
+	CenterAnchor(Button)
+
+	local BaseSize = Button.Size
+	local BigSize = UDim2.new(BaseSize.X.Scale, BaseSize.X.Offset + 3, BaseSize.Y.Scale, BaseSize.Y.Offset + 3)
+	local PressSize = UDim2.new(BaseSize.X.Scale, BaseSize.X.Offset - 3, BaseSize.Y.Scale, BaseSize.Y.Offset - 3)
+	local IsOver = false
+
+	Button.MouseEnter:Connect(function()
+		IsOver = true
+		CreateTween({Button, "ImageColor3", HoverColor or Theme["Color Theme"], 0.2})
+		CreateTween({Button, "Size", BigSize, 0.2})
+	end)
+
+	Button.MouseLeave:Connect(function()
+		IsOver = false
+		CreateTween({Button, "ImageColor3", Color3.fromRGB(255, 255, 255), 0.2})
+		CreateTween({Button, "Size", BaseSize, 0.2})
+	end)
+
+	Button.MouseButton1Down:Connect(function()
+		CreateTween({Button, "Size", PressSize, 0.08})
+	end)
+
+	Button.MouseButton1Up:Connect(function()
+		CreateTween({Button, "Size", IsOver and BigSize or BaseSize, 0.15})
+	end)
+end
+
+AddIconHover(MinimizeButton)
 	  
 	local Minimized, SaveSize, WaitClick  
 	local Window, FirstTab = {}, false  
